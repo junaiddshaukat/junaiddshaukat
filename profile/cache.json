@@ -18,10 +18,10 @@
     "apache/airflow": 3,
     "dailydotdev/apps": 1
   },
-  "npm:@isdisposable/js": 159776,
-  "npm:tkntracker": 322,
-  "npm:reqcraft": 169,
-  "npm:revise-deps": 382,
+  "npm:@isdisposable/js": 160611,
+  "npm:tkntracker": 324,
+  "npm:reqcraft": 171,
+  "npm:revise-deps": 387,
   "repo:junaiddshaukat/Divisio": {
     "language": "TypeScript",
     "stars": 0,
