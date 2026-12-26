@@ -22,22 +22,12 @@ const CACHE = at("profile/cache.json");
 // The dark tokens from junaidshaukat.com, so the profile and the site match.
 const T = {
   panel: "#111214",
-  well: "#0c0d0f",
   line: "#26282c",
   faint: "#1c1d20",
   text1: "#f2f3f4",
   text2: "#a1a5ac",
   text3: "#80858d",
   accent: "#47b990",
-  accentInk: "#06231a",
-};
-
-const CODE = {
-  k: "#a5b4fc", // keyword
-  f: "#f2f3f4", // function
-  s: "#7cebcb", // string / highlight
-  c: "#80858d", // comment / prompt
-  p: "#a1a5ac", // punctuation / plain
 };
 
 /* ── Fonts ────────────────────────────────────────────────────────────── */
@@ -157,17 +147,6 @@ function text(x, y, str, { font = "sans", size = 14, fill = T.text1, anchor, spa
   return `<text xml:space="preserve" x="${n(x)}" y="${n(y)}" font-family="${FONTS[font].family}" font-size="${size}" fill="${fill}"${
     anchor ? ` text-anchor="${anchor}"` : ""
   }${spacing ? ` letter-spacing="${spacing}"` : ""}>${esc(s)}</text>`;
-}
-
-// Colored runs on one line, laid out with measured widths.
-function runs(x, y, parts, { size = 12, colors = CODE } = {}) {
-  let cx = x;
-  let out = "";
-  for (const [kind, str] of parts) {
-    out += text(cx, y, str, { font: "mono", size, fill: colors[kind] ?? T.text1 });
-    cx += measure("mono", str, size);
-  }
-  return out;
 }
 
 const rect = (x, y, w, h, { fill = "none", stroke, rx = 0, sw = 1 } = {}) =>
@@ -519,113 +498,6 @@ function header(data, small = false) {
   return svgDoc(w, h, body, { title: headerAlt(data), css });
 }
 
-/* Banners for the project cards: 404 x 208. */
-
-const BW = 404;
-const BH = 208;
-
-function bannerGlow(x, y, palette, field, cell = 6) {
-  return dither({ x0: x, y0: y, cols: Math.ceil(BW / cell), rows: Math.ceil(BH / cell), cell, palette, field });
-}
-
-function banner(b, x, y) {
-  const clip = id("b");
-  let inner = "";
-
-  if (b.type === "image") {
-    inner = `<image href="${dataUri(b.src)}" x="${x}" y="${y}" width="${BW}" height="${BH}" preserveAspectRatio="xMidYMin slice"/>`;
-  }
-
-  if (b.type === "code") {
-    inner = [
-      rect(x, y, BW, BH, { fill: T.well }),
-      bannerGlow(x, y, b.glow, (u, v) => (1 - Math.hypot((u - 1) * 1.1, v - 1.15) / 1.05) ** 1.6),
-      tile(x + 20, y + 20, 40, dataUri(b.logo), { rx: 10, inset: 0.9 }),
-      text(x + 72, y + 45, b.label ?? "", { font: "mono", size: 12.5, fill: T.text2 }),
-      rect(x + 20, y + 80, BW - 40, 106, { fill: "rgba(8,9,10,0.82)", stroke: T.line, rx: 8 }),
-      ...b.lines.map((parts, i) => runs(x + 34, y + 106 + i * 21, parts, { size: 11.5 })),
-    ].join("");
-  }
-
-  if (b.type === "icon") {
-    const size = 108;
-    inner = [
-      rect(x, y, BW, BH, { fill: T.well }),
-      bannerGlow(x, y, b.glow, (u, v) => (1 - Math.hypot((u - 0.5) * 1.6, v - 0.42) / 0.75) ** 1.3),
-      tile(x + (BW - size) / 2, y + 30, size, dataUri(b.src), { rx: 26, fill: "#ececec" }),
-      text(x + BW / 2, y + 172, b.caption, { font: "mono", size: 12, fill: T.text2, anchor: "middle" }),
-    ].join("");
-  }
-
-  if (b.type === "terminal") {
-    inner = [
-      rect(x, y, BW, BH, { fill: T.well }),
-      bannerGlow(x, y, b.glow, (u, v) => (v - (0.52 + 0.16 * Math.sin(TAU * u * 1.5 + 1) + 0.07 * Math.sin(TAU * u * 5))) * 2.4),
-      rect(x + 22, y + 22, 286, 132, { fill: "rgba(8,9,10,0.9)", stroke: T.line, rx: 8 }),
-      ...[0, 1, 2].map((i) => `<circle cx="${x + 38 + i * 13}" cy="${y + 37}" r="4" fill="#33363b"/>`),
-      hline(x + 23, x + 307, y + 51.5, T.faint),
-      ...b.lines.map((parts, i) => runs(x + 36, y + 76 + i * 21, parts, { size: 12, colors: { ...CODE, s: "#f0a14a", p: T.text1 } })),
-    ].join("");
-  }
-
-  return `<clipPath id="${clip}">${rect(x, y, BW, BH, { rx: 8 })}</clipPath><g clip-path="url(#${clip})">${inner}</g>${rect(
-    x + 0.5,
-    y + 0.5,
-    BW - 1,
-    BH - 1,
-    { rx: 8, stroke: "rgba(255,255,255,0.07)" }
-  )}`;
-}
-
-const CW = 430;
-// Top bar 44, banner, title, three description lines, meta row, CTA row.
-const CARD_DESC_Y = 5 + 44 + 8 + BH + 74;
-const CARD_META_Y = CARD_DESC_Y + 3 * 21 + 8;
-const CARD_CTA_Y = CARD_META_Y + 64;
-const CARD_H = CARD_CTA_Y + 56 + 5;
-
-function card(f, data) {
-  const repo = f.repo ? data.repos[f.repo] : null;
-  const x = 5;
-  const y = 5;
-  const w = CW - 10;
-  const descY = CARD_DESC_Y;
-  const desc = wrap(f.description, "sans", 14.5, w - 34, 3);
-  const metaY = CARD_META_Y;
-  const ctaY = CARD_CTA_Y;
-  const cellW = w / 3;
-
-  const ctaLabel = f.cta.toUpperCase();
-  const btnW = measure("mono", ctaLabel, 11.5, 1) + 44;
-  const btnX = x + w - 14 - btnW;
-
-  const body = [
-    frame(x, y, w, CARD_H - 10, f.name, f.kind.toUpperCase()),
-    banner(f.banner, x + 8, y + 52),
-    text(x + 18, y + 52 + BH + 46, f.name, { font: "sansMd", size: 26, fill: T.text1 }),
-    ...desc.map((line, i) => text(x + 18, descY + i * 21, line, { font: "sans", size: 14.5, fill: T.text2 })),
-    hline(x + 1, x + w - 1, metaY + 0.5),
-    ...f.meta.map((m, i) =>
-      [
-        i ? vline(x + i * cellW + 0.5, metaY + 1, ctaY) : "",
-        text(x + i * cellW + 16, metaY + 24, m.label, { font: "mono", size: 10, fill: T.text3, spacing: 0.8, upper: true }),
-        (() => {
-          const value = fill(m.value, data, repo);
-          const size = fit(value, "mono", 14, cellW - 30);
-          return text(x + i * cellW + 16, metaY + 46, value, { font: "mono", size, fill: T.text1 });
-        })(),
-      ].join("")
-    ),
-    hline(x + 1, x + w - 1, ctaY + 0.5),
-    text(x + 18, ctaY + 32, f.host, { font: "mono", size: 12, fill: T.text3 }),
-    rect(btnX, ctaY + 11, btnW, 32, { fill: T.accent, rx: 7 }),
-    text(btnX + 16, ctaY + 31, ctaLabel, { font: "mono", size: 11.5, fill: T.accentInk, spacing: 1 }),
-    arrow(btnX + btnW - 24, ctaY + 22.5, 8, T.accentInk),
-  ].join("");
-
-  return svgDoc(CW, CARD_H, body, { title: `${f.name}: ${f.description}` });
-}
-
 // Each count opens the exact public search behind it. Individual links in
 // the notes point to the most useful changes to read.
 function openSource(data) {
@@ -653,7 +525,7 @@ function openSource(data) {
   const entries = more.map(p => `- **${p.name}** · ${pulls(p.repos)}${p.note ? `<br>${p.note}` : ""}`);
 
   return [
-    "### Open source",
+    "### Open source contributions",
     ...featured,
     `<details>\n<summary>${summary || "All merged pull requests"}</summary>`,
     entries.join("\n"),
@@ -662,25 +534,12 @@ function openSource(data) {
   ].join("\n\n");
 }
 
-function community() {
-  let y = 44;
-  const rows = [];
-  for (const c of config.community) {
-    const detail = wrap(c.detail, "sans", 13.5, W - 100, 2);
-    const h = 30 + 22 + detail.length * 19;
-    rows.push(
-      y > 44 ? hline(1, W - 1, y + 0.5, T.faint) : "",
-      tile(28, y + 18, 38, dataUri(c.logo), { fill: c.tile, rx: 10, inset: c.inset ?? 1, slice: !c.inset }),
-      text(82, y + 34, c.title, { font: "sansMd", size: 15, fill: T.text1 }),
-      ...detail.map((line, i) => text(82, y + 55 + i * 19, line, { font: "sans", size: 13.5, fill: T.text2 }))
-    );
-    y += h;
-  }
-  const H = y + 10;
-  const body = [frame(0, 0, W, H, "community", "events · ambassador programs"), ...rows].join("");
-  return svgDoc(W, H, body, {
-    title: `Community: ${config.community.map((c) => `${c.title}. ${c.detail}`).join(" ")}`,
+// Each community logo is its own link, with a solid background in both themes.
+function communityIcon(org) {
+  const body = tile(3, 4, 26, dataUri(`profile/assets/logos/${org.logo}`), {
+    rx: 6, fill: org.tile, inset: org.inset, slice: !org.inset,
   });
+  return svgDoc(32, 34, body, { title: org.name });
 }
 
 function writing(posts) {
@@ -711,7 +570,7 @@ function writing(posts) {
 // directory is a grid of these rather than one picture full of dead text.
 // Small screens keep the two columns, with a larger title beside the icon
 // and room for a two-line summary underneath.
-function chip({ title, line, icon, tileFill = "#ffffff", inset = 1, slice = true }, small) {
+function chip({ title, line, icon, tileFill = "#ffffff" }, small) {
   const w = small ? 210 : 430;
   const h = small ? 116 : 86;
   const x = small ? 14 : 16;
@@ -719,7 +578,7 @@ function chip({ title, line, icon, tileFill = "#ffffff", inset = 1, slice = true
   const summary = wrap(line, "sans", small ? 15 : 13, small ? w - 28 : w - 92, small ? 2 : 1);
   const body = [
     rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 12 }),
-    tile(x, small ? 16 : 22, small ? 34 : 42, dataUri(icon), { rx: small ? 8 : 10, fill: tileFill, inset, slice }),
+    tile(x, small ? 16 : 22, small ? 34 : 42, dataUri(icon), { rx: small ? 8 : 10, fill: tileFill }),
     text(titleX, small ? 39 : 40, title, { font: "sansMd", size: fit(title, "sansMd", 17, w - titleX - (small ? 14 : 36)) }),
     ...summary.map((part, i) => text(small ? x : titleX, small ? 74 + i * 20 : 62, part, {
       size: small ? 15 : 13, fill: small ? "#c2c7cd" : T.text2,
@@ -727,17 +586,6 @@ function chip({ title, line, icon, tileFill = "#ffffff", inset = 1, slice = true
     small ? "" : arrow(w - 28, 28, 8, T.accent),
   ].join("");
   return svgDoc(w, h, body, { title: `${title}. ${line}` });
-}
-
-function labelChip(label, small) {
-  const w = small ? 210 : 430;
-  const h = small ? 50 : 44;
-  const body = [
-    rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 12 }),
-    text(18, h / 2 + 5, label, { font: "mono", size: small ? 16 : 14, spacing: 0.4 }),
-    arrow(w - 28, h / 2 - 4, 8, T.accent),
-  ].join("");
-  return svgDoc(w, h, body, { title: label });
 }
 
 /* ── Build ────────────────────────────────────────────────────────────── */
@@ -779,35 +627,19 @@ write("header.svg", header(data));
 write("header-mobile.svg", header(data, true));
 
 const p = config.profile;
-const directory = [
-  { href: `${p.siteUrl}/projects`, alt: "Projects", label: "projects" },
-  { href: `${p.siteUrl}/devrel`, alt: "Developer communities", label: "community" },
-];
-const rows = Math.max(config.featured.length, config.community.length);
-for (let i = 0; i < rows; i++) {
-  const f = config.featured[i];
-  const c = config.community[i];
-  if (f) {
-    const line = fill(f.line || f.description, data);
-    directory.push({
-      href: f.url, alt: `${f.name}. ${line}`,
-      title: f.name, line, icon: f.icon, tileFill: f.iconTile,
-    });
-  }
-  if (c) {
-    directory.push({
-      href: c.url, alt: `${c.title}. ${c.line}`,
-      title: c.title.replace(/^Host, /, ""), compact: c.compact, line: c.line,
-      icon: c.logo, tileFill: c.tile, inset: c.inset, slice: !c.inset,
-    });
-  }
-}
-directory.forEach((item, i) => {
-  item.file = `dir-${i + 1}`;
-  write(`${item.file}.svg`, item.label ? labelChip(item.label) : chip(item));
-  const mobile = { ...item, title: item.compact || item.title };
-  write(`${item.file}-mobile.svg`, item.label ? labelChip(item.label, true) : chip(mobile, true));
+const directory = config.featured.map((project, i) => {
+  const file = `project-${i + 1}`;
+  const line = fill(project.line, data);
+  const item = { title: project.name, line, icon: project.icon, tileFill: project.iconTile };
+  write(`${file}.svg`, chip(item));
+  write(`${file}-mobile.svg`, chip({ ...item, title: project.compact || item.title }, true));
+  return { file, href: project.url, alt: `${project.name}. ${line}` };
 });
+
+const iconFile = org => `logo-${path.parse(org.logo).name}`;
+for (const org of [...config.community.ambassadors, ...config.community.events]) {
+  write(`${iconFile(org)}.svg`, communityIcon(org));
+}
 
 writeFileSync(CACHE, `${JSON.stringify(cache, null, 2)}\n`);
 
@@ -818,6 +650,14 @@ const picture = (name, width, alt) =>
   `<picture><source media="(max-width: 1011px)" srcset="${asset(name + "-mobile")}">` +
   `<img src="${asset(name)}" width="${width}" alt="${esc(alt)}"></picture>`;
 const a = (href, inner) => `<a href="${esc(href)}">${inner}</a>`;
+
+function communityLinks(orgs) {
+  return orgs.map(org => {
+    const name = esc(org.name);
+    const src = asset(iconFile(org));
+    return a(org.url, `<img src="${src}" width="32" height="34" align="absmiddle" alt="${name}" title="${name}">`);
+  }).join("");
+}
 
 const dirRows = [];
 for (let i = 0; i < directory.length; i += 2) {
@@ -830,9 +670,13 @@ ${a(p.siteUrl, picture("header", "100%", headerAlt(data)))}
 
 ${openSource(data)}
 
+### My projects
+
 ${dirRows.join("<br>")}
 
-<p align="center">${config.links.map(l => a(l.url, esc(l.label))).join(" &nbsp;·&nbsp; ")}</p>
+<p align="center">Ambassador&nbsp;for&nbsp;${communityLinks(config.community.ambassadors)}<br>Events&nbsp;with&nbsp;${communityLinks(config.community.events)}</p>
+
+<p align="center">${config.links.map(l => a(l.url, esc(l.label))).join(" &nbsp;· ")}</p>
 `;
 
 writeFileSync(at("README.md"), readme);

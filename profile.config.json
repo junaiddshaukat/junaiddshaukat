@@ -23,207 +23,29 @@
   "featured": [
     {
       "name": "isDisposable",
-      "kind": "npm package",
       "url": "https://github.com/isdisposable/js",
-      "host": "npmjs.com",
-      "cta": "npm",
-      "description": "Throwaway email detection. 160,000 known domains, live DNS checks and a risk score, with offline SDKs for npm and PyPI.",
-      "banner": {
-        "type": "code",
-        "logo": "profile/assets/isdisposable.png",
-        "glow": [
-          "#1b1d3a",
-          "#2b2f6b",
-          "#4347a8",
-          "#6366f1"
-        ],
-        "lines": [
-          [
-            [
-              "k",
-              "import"
-            ],
-            [
-              "p",
-              " { isDisposable } "
-            ],
-            [
-              "k",
-              "from"
-            ],
-            [
-              "s",
-              " '@isdisposable/js'"
-            ],
-            [
-              "p",
-              ";"
-            ]
-          ],
-          [],
-          [
-            [
-              "f",
-              "isDisposable"
-            ],
-            [
-              "p",
-              "("
-            ],
-            [
-              "s",
-              "'test@mailinator.com'"
-            ],
-            [
-              "p",
-              ");"
-            ],
-            [
-              "c",
-              " // true"
-            ]
-          ],
-          [
-            [
-              "f",
-              "isDisposable"
-            ],
-            [
-              "p",
-              "("
-            ],
-            [
-              "s",
-              "'user@gmail.com'"
-            ],
-            [
-              "p",
-              ");     "
-            ],
-            [
-              "c",
-              " // false"
-            ]
-          ]
-        ],
-        "label": "@isdisposable/js"
-      },
-      "meta": [
-        {
-          "label": "npm downloads",
-          "value": "{npm:@isdisposable/js}"
-        },
-        {
-          "label": "domains",
-          "value": "160k+"
-        },
-        {
-          "label": "works",
-          "value": "offline"
-        }
-      ],
-      "line": "Detect disposable emails · {npm:@isdisposable/js} downloads",
-      "icon": "profile/assets/isdisposable.png"
+      "icon": "profile/assets/isdisposable.png",
+      "line": "Detect disposable emails · {npm:@isdisposable/js} downloads"
     },
     {
       "name": "Divisio",
-      "kind": "macos app",
-      "repo": "junaiddshaukat/Divisio",
       "url": "https://github.com/junaiddshaukat/Divisio",
-      "host": "junaidshaukat.com/divisio",
-      "cta": "Download",
-      "description": "Claude Code, Codex, Cursor and Grok in one window. Each agent gets its own git worktree, and nothing lands until you read the diff.",
-      "banner": {
-        "type": "image",
-        "src": "profile/assets/divisio.jpg"
-      },
-      "meta": [
-        {
-          "label": "language",
-          "value": "{language}"
-        },
-        {
-          "label": "license",
-          "value": "MIT"
-        },
-        {
-          "label": "updated",
-          "value": "{updated}"
-        }
-      ],
-      "line": "Run coding agents in separate Git worktrees.",
       "icon": "profile/assets/divisio-mark.png",
-      "iconTile": "#000000"
+      "iconTile": "#000000",
+      "line": "Run coding agents in separate Git worktrees."
     },
     {
-      "name": "Glassmail",
-      "kind": "macos app",
-      "url": "https://glassmail.app",
-      "host": "glassmail.app",
-      "cta": "Visit",
-      "description": "Gmail, iCloud, Outlook and the rest in one native Mac app. The assistant runs on your machine, and you pay once.",
-      "banner": {
-        "type": "icon",
-        "src": "profile/assets/glassmail.png",
-        "caption": "every inbox · on your mac",
-        "glow": [
-          "#2a1a0c",
-          "#4a2a0e",
-          "#7a4310",
-          "#b8640f"
-        ]
-      },
-      "meta": [
-        {
-          "label": "platform",
-          "value": "macOS"
-        },
-        {
-          "label": "your mail",
-          "value": "on your Mac"
-        },
-        {
-          "label": "price",
-          "value": "once"
-        }
-      ],
-      "line": "One native Mac inbox for all your accounts.",
-      "icon": "profile/assets/glassmail.png"
+      "name": "finetune-anywhere",
+      "url": "https://github.com/junaiddshaukat/finetune-anywhere",
+      "icon": "profile/assets/finetune.svg",
+      "line": "Fine-tune a small model and run it locally."
     },
     {
-      "name": "Taskglass",
-      "kind": "macos app",
-      "url": "https://taskglass.app",
-      "host": "taskglass.app",
-      "cta": "Visit",
-      "description": "An Activity Monitor alternative for Mac. It says which app is making the machine slow, hot, or loud, and groups every helper process under that app.",
-      "banner": {
-        "type": "icon",
-        "src": "profile/assets/taskglass.png",
-        "caption": "which app · why · what to do",
-        "glow": [
-          "#0e1a33",
-          "#152a55",
-          "#20438a",
-          "#3466cc"
-        ]
-      },
-      "meta": [
-        {
-          "label": "platform",
-          "value": "macOS"
-        },
-        {
-          "label": "explains",
-          "value": "214 processes"
-        },
-        {
-          "label": "history",
-          "value": "30 days"
-        }
-      ],
-      "line": "Find the app slowing down your Mac.",
-      "icon": "profile/assets/taskglass.png"
+      "name": "Glassmail for Claude",
+      "compact": "Glassmail",
+      "url": "https://github.com/junaiddshaukat/glassmail-claude-plugin",
+      "icon": "profile/assets/glassmail.png",
+      "line": "Connect Claude to your Mac inbox via MCP."
     }
   ],
   "openSource": {
@@ -339,44 +161,59 @@
       }
     ]
   },
-  "community": [
-    {
-      "title": "Qwen Ambassador",
-      "detail": "Started Qwen Pakistan from scratch. 3,000+ followers and 250K+ impressions in the first week, then the AI Buildathon 2026.",
-      "logo": "profile/assets/logos/qwen.jpg",
-      "tile": "#EEF1FD",
-      "url": "https://luma.com/5uddfrxm",
-      "line": "Founded Qwen Pakistan and ran the AI Buildathon.",
-      "compact": "Qwen Pakistan"
-    },
-    {
-      "title": "Host, RevenueCat Shipaton IRL",
-      "detail": "The first in-person Shipaton in Pakistan. 43 signed up.",
-      "logo": "profile/assets/logos/revenuecat-app-icon.svg",
-      "tile": "#F2545B",
-      "url": "https://luma.com/5s4n56lv",
-      "line": "Hosted Pakistan’s first in-person Shipaton.",
-      "compact": "RevenueCat"
-    },
-    {
-      "title": "Replit Campus Leader",
-      "detail": "Before that, Notion Campus Leader for a year.",
-      "logo": "profile/assets/logos/replit-symbol-white.svg",
-      "tile": "#FF3C00",
-      "inset": 0.6,
-      "url": "https://luma.com/kaypizov",
-      "line": "Taught students to deploy their portfolios.",
-      "compact": "Replit"
-    },
-    {
-      "title": "Dev Weekends",
-      "detail": "Internal operations, fellowships, mentorship, and a weekly cohort of 40 engineers.",
-      "logo": "profile/assets/logos/devweekends.png",
-      "tile": "#000000",
-      "url": "https://github.com/devweekends/web-platform",
-      "line": "Mentored a cohort of 40 engineers."
-    }
-  ],
+  "community": {
+    "ambassadors": [
+      {
+        "name": "Qwen",
+        "url": "https://luma.com/5uddfrxm",
+        "logo": "qwen.jpg",
+        "tile": "#eef1fd"
+      },
+      {
+        "name": "Context.dev",
+        "url": "https://www.context.dev/ambassadors",
+        "logo": "context.png",
+        "tile": "#2869f5"
+      },
+      {
+        "name": "Capy AI",
+        "url": "https://capy.ai/ambassadors",
+        "logo": "capy.png"
+      }
+    ],
+    "events": [
+      {
+        "name": "Olostep",
+        "url": "https://www.olostep.com",
+        "logo": "olostep.png"
+      },
+      {
+        "name": "Dev Weekends",
+        "url": "https://luma.com/rs6cc6oh",
+        "logo": "devweekends.png",
+        "tile": "#000000"
+      },
+      {
+        "name": "Replit",
+        "url": "https://luma.com/kaypizov",
+        "logo": "replit-symbol-white.svg",
+        "tile": "#ff3c00",
+        "inset": 0.6
+      },
+      {
+        "name": "Notion",
+        "url": "https://luma.com/2juxg5g4",
+        "logo": "notion.png",
+        "inset": 0.86
+      },
+      {
+        "name": "RevenueCat",
+        "url": "https://luma.com/5s4n56lv",
+        "logo": "revenuecat-app-icon.svg",
+        "tile": "#f2545b"
+      }
+    ]
+  },
   "writing": {
     "feed": "https://junaidshaukat.com/rss.xml",
     "url": "https://junaidshaukat.com/blog",

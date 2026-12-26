@@ -15,7 +15,8 @@ node scripts/build-profile.mjs --offline
 - `profile` controls the signature, intro and stats. The generator fills in `{merged}`, `{repoCount}`, `{npmTotal}` and per-package values such as `{npm:@isdisposable/js}`.
 - `openSource.highlights` appears above the fold. Each entry has a name, a logo from `profile/assets/logos/` and a short Markdown note. Use `label` and `url` to link to a program or release team. Omit `repos` for a role that is independent of PRs.
 - `openSource.projects` populates the expandable list. Group related repositories in a single `repos` array. Use each repository once across both lists. A newly discovered repository appears automatically until you give it a description.
-- `featured` and `community` supply the two columns of cards. Keep `line` short enough for one desktop line and two mobile lines. The optional `compact` field shortens a community title on phones.
+- `featured` lists source repositories in reading order. The generator lays them out two per row. Use `name`, `url`, `icon` and a `line` that fits on one desktop line or two mobile lines. Add `compact` for a shorter title on phones.
+- `community.ambassadors` and `community.events` supply the compact logo links. Each entry uses a unique logo filename in `profile/assets/logos/`, a destination URL and a name for the tooltip and screen readers.
 - `links` controls the footer.
 
 ## How it works
