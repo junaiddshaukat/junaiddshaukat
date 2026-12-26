@@ -2,118 +2,29 @@
   "user": "junaiddshaukat",
   "profile": {
     "name": "junaid shaukat",
-    "status": "building",
     "site": "junaidshaukat.com",
     "siteUrl": "https://junaidshaukat.com",
-    "intro": "I build AI products and developer tools, contribute to open source, and run developer communities.",
-    "facts": [
-      {
-        "label": "now",
-        "value": "devrel + ai engineering"
-      },
-      {
-        "label": "focus",
-        "value": "dev tools + communities"
-      }
-    ],
+    "intro": "I build open source tools and AI products.",
     "stats": [
       {
-        "label": "merged prs",
         "value": "{merged}",
-        "sub": "to projects I don't own"
+        "label": "Merged PRs"
       },
       {
-        "label": "npm downloads",
+        "value": "{repoCount}",
+        "label": "Upstream repos"
+      },
+      {
         "value": "{npmTotal}",
-        "sub": "across my packages"
-      },
-      {
-        "label": "gsoc 2026",
-        "value": "apache beam",
-        "sub": "kafka streams runner"
-      },
-      {
-        "label": "kubernetes",
-        "value": "v1.37",
-        "sub": "release team"
+        "label": "npm downloads"
       }
     ]
   },
   "featured": [
     {
-      "name": "Glassmail",
-      "kind": "macos app",
-      "url": "https://glassmail.app",
-      "host": "glassmail.app",
-      "cta": "Visit",
-      "description": "Gmail, iCloud, Outlook and the rest in one native Mac app. The assistant runs on your machine, and you pay once.",
-      "banner": {
-        "type": "icon",
-        "src": "profile/assets/glassmail.png",
-        "caption": "every inbox · on your mac",
-        "glow": [
-          "#2a1a0c",
-          "#4a2a0e",
-          "#7a4310",
-          "#b8640f"
-        ]
-      },
-      "meta": [
-        {
-          "label": "platform",
-          "value": "macOS"
-        },
-        {
-          "label": "your mail",
-          "value": "on your Mac"
-        },
-        {
-          "label": "price",
-          "value": "once"
-        }
-      ],
-      "line": "Every inbox in one native Mac app. Pay once.",
-      "icon": "profile/assets/glassmail.png"
-    },
-    {
-      "name": "Taskglass",
-      "kind": "macos app",
-      "url": "https://taskglass.app",
-      "host": "taskglass.app",
-      "cta": "Visit",
-      "description": "An Activity Monitor alternative for Mac. It says which app is making the machine slow, hot, or loud, and groups every helper process under that app.",
-      "banner": {
-        "type": "icon",
-        "src": "profile/assets/taskglass.png",
-        "caption": "which app · why · what to do",
-        "glow": [
-          "#0e1a33",
-          "#152a55",
-          "#20438a",
-          "#3466cc"
-        ]
-      },
-      "meta": [
-        {
-          "label": "platform",
-          "value": "macOS"
-        },
-        {
-          "label": "explains",
-          "value": "214 processes"
-        },
-        {
-          "label": "history",
-          "value": "30 days"
-        }
-      ],
-      "line": "Which app is making your Mac slow, hot, or loud.",
-      "icon": "profile/assets/taskglass.png"
-    },
-    {
       "name": "isDisposable",
       "kind": "npm package",
-      "url": "https://www.npmjs.com/package/@isdisposable/js",
+      "url": "https://github.com/isdisposable/js",
       "host": "npmjs.com",
       "cta": "npm",
       "description": "Throwaway email detection. 160,000 known domains, live DNS checks and a risk score, with offline SDKs for npm and PyPI.",
@@ -211,14 +122,14 @@
           "value": "offline"
         }
       ],
-      "line": "Throwaway email detection. Works offline.",
+      "line": "Detect disposable emails · {npm:@isdisposable/js} downloads",
       "icon": "profile/assets/isdisposable.png"
     },
     {
       "name": "Divisio",
       "kind": "macos app",
       "repo": "junaiddshaukat/Divisio",
-      "url": "https://junaidshaukat.com/divisio",
+      "url": "https://github.com/junaiddshaukat/Divisio",
       "host": "junaidshaukat.com/divisio",
       "cta": "Download",
       "description": "Claude Code, Codex, Cursor and Grok in one window. Each agent gets its own git worktree, and nothing lands until you read the diff.",
@@ -240,112 +151,191 @@
           "value": "{updated}"
         }
       ],
-      "line": "Claude Code, Codex and Cursor, side by side.",
+      "line": "Run coding agents in separate Git worktrees.",
       "icon": "profile/assets/divisio-mark.png",
       "iconTile": "#000000"
+    },
+    {
+      "name": "Glassmail",
+      "kind": "macos app",
+      "url": "https://glassmail.app",
+      "host": "glassmail.app",
+      "cta": "Visit",
+      "description": "Gmail, iCloud, Outlook and the rest in one native Mac app. The assistant runs on your machine, and you pay once.",
+      "banner": {
+        "type": "icon",
+        "src": "profile/assets/glassmail.png",
+        "caption": "every inbox · on your mac",
+        "glow": [
+          "#2a1a0c",
+          "#4a2a0e",
+          "#7a4310",
+          "#b8640f"
+        ]
+      },
+      "meta": [
+        {
+          "label": "platform",
+          "value": "macOS"
+        },
+        {
+          "label": "your mail",
+          "value": "on your Mac"
+        },
+        {
+          "label": "price",
+          "value": "once"
+        }
+      ],
+      "line": "One native Mac inbox for all your accounts.",
+      "icon": "profile/assets/glassmail.png"
+    },
+    {
+      "name": "Taskglass",
+      "kind": "macos app",
+      "url": "https://taskglass.app",
+      "host": "taskglass.app",
+      "cta": "Visit",
+      "description": "An Activity Monitor alternative for Mac. It says which app is making the machine slow, hot, or loud, and groups every helper process under that app.",
+      "banner": {
+        "type": "icon",
+        "src": "profile/assets/taskglass.png",
+        "caption": "which app · why · what to do",
+        "glow": [
+          "#0e1a33",
+          "#152a55",
+          "#20438a",
+          "#3466cc"
+        ]
+      },
+      "meta": [
+        {
+          "label": "platform",
+          "value": "macOS"
+        },
+        {
+          "label": "explains",
+          "value": "214 processes"
+        },
+        {
+          "label": "history",
+          "value": "30 days"
+        }
+      ],
+      "line": "Find the app slowing down your Mac.",
+      "icon": "profile/assets/taskglass.png"
     }
   ],
   "openSource": {
-    "projects": [
+    "highlights": [
       {
         "name": "Apache Beam",
-        "owner": "apache",
         "repos": [
           "apache/beam"
         ],
-        "note": "Wrote the portable Kafka Streams runner, so pipelines from any Beam SDK run on Kafka Streams. Ships in the nightly snapshots."
+        "note": "I built Beam’s [portable Kafka Streams runner](https://github.com/apache/beam/tree/master/runners/kafka-streams), including [support for Python pipelines](https://github.com/apache/beam/pull/39736) and [nightly builds](https://github.com/apache/beam/pull/39854).",
+        "logo": "apache.svg",
+        "label": "GSoC 2026",
+        "url": "https://summerofcode.withgoogle.com/programs/2026/projects/x13a0jGL"
+      },
+      {
+        "name": "Kubernetes v1.37",
+        "logo": "k8s.png",
+        "label": "Release team",
+        "url": "https://github.com/kubernetes/sig-release/blob/master/releases/release-1.37/release-team.md",
+        "note": "As a [Release Signal Shadow](https://github.com/kubernetes/sig-release/tree/master/release-team/role-handbooks/release-signal), I help triage failing CI jobs and flag potential release blockers."
       },
       {
         "name": "InsForge",
-        "owner": "InsForge",
         "repos": [
           "InsForge/InsForge",
           "InsForge/InsForge-sdk-js",
           "InsForge/insforge-swift",
           "InsForge/insforge-kotlin"
         ],
-        "note": "Custom OAuth providers end to end, then carried into the JS, Swift and Kotlin SDKs."
+        "note": "I added [custom OAuth providers](https://github.com/InsForge/InsForge/pull/859) to InsForge and extended support to the [JavaScript](https://github.com/InsForge/InsForge-sdk-js/pull/54), [Swift](https://github.com/InsForge/insforge-swift/pull/16) and [Kotlin](https://github.com/InsForge/insforge-kotlin/pull/14) SDKs.",
+        "logo": "insforge.png"
       },
       {
-        "name": "Archestra",
-        "owner": "archestra-ai",
+        "name": "Gemini CLI",
         "repos": [
-          "archestra-ai/archestra"
+          "google-gemini/gemini-cli"
         ],
-        "note": "Added the Mistral, Cerebras, DeepSeek and Perplexity providers to the MCP gateway."
-      },
-      {
-        "name": "Talawa Admin",
-        "owner": "PalisadoesFoundation",
-        "repos": [
-          "PalisadoesFoundation/talawa-admin"
-        ],
-        "note": "Built the i18n notification toast. Tree-shaking in Vite made the bundle 30% smaller."
-      },
-      {
-        "name": "Dev Weekends",
-        "owner": "devweekends",
-        "repos": [
-          "devweekends/web-platform"
-        ],
-        "note": "The community platform. Careers, projects and testimonials pages, and a security cleanup."
-      },
+        "note": "I added [custom API endpoints](https://github.com/google-gemini/gemini-cli/pull/21561) so teams can route Gemini and Vertex AI requests through their own gateways.",
+        "logo": "gemini-cli.png"
+      }
+    ],
+    "projects": [
       {
         "name": "Apache Airflow",
-        "owner": "apache",
         "repos": [
           "apache/airflow"
         ],
-        "note": "Fixed user creation in the FAB auth manager. E2E tests for Asset Details."
+        "note": "Fixed [user creation without a role](https://github.com/apache/airflow/pull/60015) and added [end-to-end tests for Asset Details](https://github.com/apache/airflow/pull/59939)."
+      },
+      {
+        "name": "webpack",
+        "repos": [
+          "webpack/webpack"
+        ],
+        "note": "Combined [property utilities](https://github.com/webpack/webpack/pull/20582) and added [Electron target tests](https://github.com/webpack/webpack/pull/20630)."
+      },
+      {
+        "name": "Dev Weekends",
+        "repos": [
+          "devweekends/web-platform"
+        ],
+        "note": "Built the [community feed](https://github.com/devweekends/web-platform/pull/81) and moved the site to [Cloudflare Workers](https://github.com/devweekends/web-platform/pull/105)."
+      },
+      {
+        "name": "Archestra",
+        "repos": [
+          "archestra-ai/archestra"
+        ],
+        "note": "Added support for [Mistral](https://github.com/archestra-ai/archestra/pull/2250), [Cerebras](https://github.com/archestra-ai/archestra/pull/1862), [DeepSeek](https://github.com/archestra-ai/archestra/pull/2930) and [Perplexity](https://github.com/archestra-ai/archestra/pull/2467)."
+      },
+      {
+        "name": "Talawa Admin",
+        "repos": [
+          "PalisadoesFoundation/talawa-admin"
+        ],
+        "note": "Added [translated notifications](https://github.com/PalisadoesFoundation/talawa-admin/pull/5286) and enabled [tree shaking in Vite](https://github.com/PalisadoesFoundation/talawa-admin/pull/5978)."
+      },
+      {
+        "name": "Cognee",
+        "repos": [
+          "topoteretes/cognee"
+        ],
+        "note": "Built an [incremental Gmail connector](https://github.com/topoteretes/cognee/pull/3752) that also handles deleted messages."
+      },
+      {
+        "name": "Jaeger",
+        "repos": [
+          "jaegertracing/jaeger"
+        ],
+        "note": "Added [timer bucket parsing](https://github.com/jaegertracing/jaeger/pull/7951) to metrics initialization."
       },
       {
         "name": "voiceyBill",
-        "owner": "voiceyBill",
         "repos": [
           "voiceyBill/voiceyBill-App",
           "voiceyBill/voiceyBill-web"
         ],
-        "note": "UI and auth overhauls across the mobile app and the web client."
+        "note": "Redesigned the [mobile sign-in flow](https://github.com/voiceyBill/voiceyBill-App/pull/80) and [web dashboard](https://github.com/voiceyBill/voiceyBill-web/pull/71)."
       },
       {
-        "name": "Gemini CLI",
-        "owner": "google-gemini",
+        "name": "ContextVM",
         "repos": [
-          "google-gemini/gemini-cli"
+          "ContextVM/sdk"
         ],
-        "note": "Custom base URLs through env vars, and stricter audio MIME checks."
+        "note": "Added [receiver integrity tests](https://github.com/ContextVM/sdk/pull/54) for large transfers."
       },
       {
-        "name": "webpack",
-        "owner": "webpack",
+        "name": "daily.dev",
         "repos": [
-          "webpack/webpack"
+          "dailydotdev/apps"
         ],
-        "note": "Merged two property utils into one module. Config coverage for Electron."
-      },
-      {
-        "name": "Cognee",
-        "owner": "topoteretes",
-        "repos": [
-          "topoteretes/cognee"
-        ],
-        "note": "Won their PR hackathon with an incremental Gmail connector."
-      },
-      {
-        "name": "Jaeger",
-        "owner": "jaegertracing",
-        "repos": [
-          "jaegertracing/jaeger"
-        ],
-        "note": "Timer duration bucket parsing in the metrics init."
-      }
-    ],
-    "extra": [
-      {
-        "name": "Linux kernel",
-        "logo": "profile/assets/logos/linux.png",
-        "count": "patches",
-        "note": "Mainline on ARM64, patches sent the old way with git send-email."
+        "note": "Fixed [footer link spacing](https://github.com/dailydotdev/apps/pull/4310)."
       }
     ]
   },
@@ -355,16 +345,18 @@
       "detail": "Started Qwen Pakistan from scratch. 3,000+ followers and 250K+ impressions in the first week, then the AI Buildathon 2026.",
       "logo": "profile/assets/logos/qwen.jpg",
       "tile": "#EEF1FD",
-      "url": "https://qwen.ai",
-      "line": "Started Qwen Pakistan, then the AI Buildathon."
+      "url": "https://luma.com/5uddfrxm",
+      "line": "Founded Qwen Pakistan and ran the AI Buildathon.",
+      "compact": "Qwen Pakistan"
     },
     {
       "title": "Host, RevenueCat Shipaton IRL",
       "detail": "The first in-person Shipaton in Pakistan. 43 signed up.",
       "logo": "profile/assets/logos/revenuecat-app-icon.svg",
       "tile": "#F2545B",
-      "url": "https://www.revenuecat.com",
-      "line": "The first in-person Shipaton in Pakistan."
+      "url": "https://luma.com/5s4n56lv",
+      "line": "Hosted Pakistan’s first in-person Shipaton.",
+      "compact": "RevenueCat"
     },
     {
       "title": "Replit Campus Leader",
@@ -372,16 +364,17 @@
       "logo": "profile/assets/logos/replit-symbol-white.svg",
       "tile": "#FF3C00",
       "inset": 0.6,
-      "url": "https://replit.com",
-      "line": "Campus leader now. Notion the year before."
+      "url": "https://luma.com/kaypizov",
+      "line": "Taught students to deploy their portfolios.",
+      "compact": "Replit"
     },
     {
       "title": "Dev Weekends",
       "detail": "Internal operations, fellowships, mentorship, and a weekly cohort of 40 engineers.",
       "logo": "profile/assets/logos/devweekends.png",
       "tile": "#000000",
-      "url": "https://devweekends.com",
-      "line": "Ops, fellowships, and a cohort of 40."
+      "url": "https://github.com/devweekends/web-platform",
+      "line": "Mentored a cohort of 40 engineers."
     }
   ],
   "writing": {
@@ -396,23 +389,23 @@
   },
   "links": [
     {
-      "label": "website",
+      "label": "Website",
       "url": "https://junaidshaukat.com"
     },
     {
-      "label": "linkedin",
+      "label": "LinkedIn",
       "url": "https://www.linkedin.com/in/junaiddshaukat"
     },
     {
-      "label": "x",
+      "label": "X",
       "url": "https://x.com/junaiddshaukat"
     },
     {
-      "label": "youtube",
+      "label": "YouTube",
       "url": "https://www.youtube.com/@junaiddshaukat"
     },
     {
-      "label": "email",
+      "label": "Email",
       "url": "mailto:junaidshaukat546@gmail.com"
     }
   ],

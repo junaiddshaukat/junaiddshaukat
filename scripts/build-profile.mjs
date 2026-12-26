@@ -30,7 +30,6 @@ const T = {
   text3: "#80858d",
   accent: "#47b990",
   accentInk: "#06231a",
-  aurora: ["#10201a", "#163426", "#1e5340", "#2b7d5d", "#47b990", "#8ff0d0"],
 };
 
 const CODE = {
@@ -266,7 +265,6 @@ function dither({ x0 = 0, y0 = 0, cols, rows, cell, palette, field }) {
   return paths.map((d, i) => (d.length ? `<path fill="${palette[i]}" d="${d.join("")}"/>` : "")).join("");
 }
 
-const TAU = Math.PI * 2;
 const gauss = (d, w) => Math.exp(-((d / w) ** 2));
 
 /* ── Data ─────────────────────────────────────────────────────────────── */
@@ -289,6 +287,10 @@ function github(pathname) {
 
 // A failed lookup falls back to the last good value instead of breaking the build.
 async function cached(key, fn) {
+  if (process.argv.includes("--offline")) {
+    if (!(key in cache)) throw new Error(`No cached value for ${key}`);
+    return cache[key];
+  }
   try {
     const value = await fn();
     cache[key] = value;
@@ -302,21 +304,26 @@ async function cached(key, fn) {
   }
 }
 
+const PUBLIC_PRS = `is:public is:pr is:merged author:${USER} -user:${USER}`;
+
 /** Merged PRs into repositories the user does not own, counted per repo. */
 async function mergedPullRequests() {
-  const q = encodeURIComponent(`is:pr is:merged author:${USER} -user:${USER}`);
+  const q = encodeURIComponent(PUBLIC_PRS);
   const counts = {};
-  let seen = 0;
+  const seen = new Set();
   for (let page = 1; page <= 10; page++) {
-    const { total_count, items } = await github(`/search/issues?q=${q}&per_page=100&page=${page}`);
+    const { total_count, items, incomplete_results } = await github(`/search/issues?q=${q}&per_page=100&page=${page}`);
+    if (incomplete_results) throw new Error("incomplete GitHub search");
     for (const item of items) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
       const repo = item.repository_url.split("/repos/")[1];
       counts[repo] = (counts[repo] ?? 0) + 1;
     }
-    seen += items.length;
-    if (items.length < 100 || seen >= total_count) break;
+    if (seen.size === total_count) return counts;
+    if (items.length < 100) break;
   }
-  return counts;
+  throw new Error("GitHub returned only part of the PR history");
 }
 
 const DAY = 86_400_000;
@@ -352,14 +359,6 @@ async function latestPosts(feed, count) {
   }));
 }
 
-async function avatar(owner) {
-  return cached(`avatar:${owner}`, async () => {
-    const res = await fetch(`https://github.com/${owner}.png?size=64`);
-    if (!res.ok) throw new Error(`${res.status} for avatar ${owner}`);
-    return Buffer.from(await res.arrayBuffer()).toString("base64");
-  });
-}
-
 /* ── Formatting ───────────────────────────────────────────────────────── */
 
 const compact = (v) => (v < 1000 ? String(v) : `${(v / 1000).toFixed(1).replace(/\.0$/, "")}k`);
@@ -373,6 +372,7 @@ const shortDate = (iso) => {
 function fill(template, data, repo) {
   return String(template).replace(/\{([\w:@/.-]+)\}/g, (_, key) => {
     if (key.startsWith("npm:")) return compact(data.npm[key.slice(4)]);
+    if (key === "repoCount") return String(Object.keys(data.counts).length);
     if (key === "merged") return String(data.merged);
     if (key === "npmTotal") return compact(data.npmTotal);
     if (key === "language") return repo?.language ?? "";
@@ -386,93 +386,137 @@ function fill(template, data, repo) {
 
 const W = 860;
 
-function header(data) {
+// A pixel landscape on the right of the signature. All layers share a grid,
+// including the stars and cabin. A fixed seed keeps the daily builds stable.
+function nightSky() {
+  let seed = 907;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  const sky = [];
+  const stars = [];
+  const width = 180;
+  const height = 68;
+  const water = 56;
+  const pixel = (x, y, w, h, fill) => rect(x, y, w, h, { fill });
+
+  sky.push('<g class="aurora">', dither({
+    cols: width, rows: water, cell: 1,
+    palette: ["#0e1e24", "#102e34", "#134343", "#155654", "#16705f", "#289878", "#4fc79d", "#88e8bc"],
+    field: (u, v) => {
+      const wave = 0.52 + 0.19 * Math.sin(u * 10 + 0.5) + 0.065 * Math.cos(u * 21);
+      const ray = 0.7 + 0.13 * Math.sin(u * 110 + v * 4) + 0.07 * Math.sin(u * 217 + v * 8);
+      const curtain = gauss(v - wave, v < wave ? 0.37 : 0.09) * ray;
+      return (0.46 * v + 0.94 * curtain) * Math.min(1, u * 1.9);
+    },
+  }), "</g>");
+  for (let i = 0; i < 68; i++) {
+    const x = Math.floor(random() * width);
+    const y = Math.floor(random() * 33);
+    const cross = i % 10 === 0;
+    const star = cross ? "M-1 0h3v1h-3zM0 -1h1v3h-1z" : "M0 0h1v1h-1z";
+    stars.push(`<path transform="translate(${x} ${y})" opacity="${cross ? 1 : 0.45}" d="${star}"/>`);
+  }
+  sky.push(`<g class="stars" fill="#c4ffe2">${stars.join("")}</g>`);
+  sky.push(`<path fill="#ffefbd" transform="translate(119 8)" d="M4 0h4v1H6v2H5v4h1v2h2v1h4V9h1V8h1v3h-1v2h-2v1H4v-1H2v-2H1V9H0V4h1V2h2V1h1z"/>`);
+
+  // Stepped ridges with a narrow rim of reflected light.
+  function ridge(heights, fill, rim) {
+    const step = width / (heights.length - 1);
+    let d = "M0 68";
+    for (let x = 0; x < width; x++) {
+      const i = Math.floor(x / step);
+      const y = heights[i] + (heights[i + 1] - heights[i]) * (x / step - i);
+      d += `V${Math.round(y + random() * 1.3)}h1`;
+    }
+    sky.push(`<path fill="${rim}" d="${d}V68Z"/><path transform="translate(0 1)" fill="${fill}" d="${d}V68Z"/>`);
+  }
+  ridge([46, 40, 30, 41, 35, 21, 32, 41, 31, 39, 31, 26, 34], "#19464a", "#409281");
+  ridge([47, 43, 34, 45, 40, 31, 38, 35, 46, 43, 33, 38, 30], "#103039", "#236061");
+  ridge([39, 47, 43, 37, 46, 43, 47, 51, 49, 44, 48, 43, 38], "#0a2129", "#154149");
+  sky.push(pixel(0, water, width, height - water, "#144044"));
+  sky.push('<g class="ripples">');
+  for (let i = 0; i < 95; i++) {
+    const x = 50 + Math.floor(random() * 104);
+    const fill = Math.abs(x - 124) < 5 ? "#a6cca6" : i % 2 ? "#29736a" : "#0e2d37";
+    sky.push(pixel(x, water + Math.floor(random() * 12), 1 + Math.floor(random() * 6), 1, fill));
+  }
+
+  sky.push("</g>");
+  const ink = "#07141c";
+  function pine(x, y, h) {
+    const scale = h / 24;
+    return `<path fill="${ink}" transform="translate(${x} ${y}) scale(${n(scale)})" d="M0 0v-4h-5v-1h1v-2h1v-2h-1v-1h1v-2h1v-2h-1v-1h1v-2h1v-3h1v-4h1v4h1v3h1v2h1v1H3v2h1v2h1v1H4v2h1v2h1v1H1v4Z"/>`;
+  }
+  sky.push(`<path fill="${ink}" d="M0 45h36v5h15v2h18v3h8v1h12v1h7v2h-6v2h-8v1h-8v3H64v3H0zM180 45h-22v5h-8v6h-5v3h-9v2h6v2h9v2h5v3h24z"/>`);
+  for (let x = 10; x <= 178; x += 3) {
+    if (x <= 66 || x > 149) {
+      const base = x < 67 ? 46 + Math.floor(x / 6) : 58 - Math.floor((x - 149) / 3);
+      sky.push(pine(x, base, 6 + Math.floor(random() * 12)));
+    }
+  }
+  sky.push(pine(52, 55, 26), pine(63, 56, 19), pine(156, 60, 27), pine(168, 55, 38), pine(175, 56, 23));
+  sky.push(`<path fill="${ink}" d="M68 56v-9h-2v-1h2v-2h2v-2h2v-2h11v2h2v2h2v2h2v1h-2v9zM80 38h2v4h-2z"/>`,
+    `<path fill="#216260" d="M66 46h2v-2h2v-2h2v-2h1v2h-1v2h-2v2h-2v1h-2zM73 40h10v2h2v2h2v2H77v-2h-2v-2h-2z"/>`,
+    '<path class="smoke" fill="#a0dcbd" opacity=".4" d="M80 36h2v1h-2zM82 33h2v2h-2zM80 30h2v2h-2z"/>',
+    pixel(71, 48, 3, 5, "#ffca81"), pixel(78, 48, 2, 3, "#f69855"), pixel(81, 48, 2, 3, "#ffda8a"),
+    pixel(77, 59, 4, 1, "#d9985e"), pixel(80, 60, 4, 1, "#9a704c"), pixel(76, 63, 5, 1, "#df9869"));
+  return sky.join("");
+}
+
+function headerAlt(data) {
+  const { name, intro, stats } = config.profile;
+  return [name, intro, ...stats.map(s => `${fill(s.value, data)} ${s.label}`)].join(" · ");
+}
+
+function header(data, small = false) {
   const p = config.profile;
-  const auroraY = 44;
-  const cell = 8;
-  const tileCols = 112; // 896px: a multiple of the 8x8 matrix, so the tile wraps cleanly
-  const rows = 19;
-  const auroraH = rows * cell;
-  const idY = auroraY + auroraH;
-  const split = 500;
-
-  // Identity block (left).
-  const intro = wrap(p.intro, "sans", 16, split - 56);
-  const nameY = idY + 66;
-  const introY = nameY + 34;
-  const factsY = introY + intro.length * 23 + 22;
-  const leftBottom = factsY + p.facts.length * 26;
-
-  // Stats grid (right): two by two.
-  const cellH = 92;
-  const H = Math.max(leftBottom + 10, idY + 2 * cellH) + 1;
-
-  const glow = (u, v) => {
-    const center = 0.52 + 0.16 * Math.sin(TAU * u + 0.6) + 0.07 * Math.sin(TAU * 3 * u + 1.7);
-    const width = 0.2 + 0.05 * Math.sin(TAU * 2 * u);
-    return gauss(v - center, width) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(TAU * 2 * u + 0.3))) * 0.95;
-  };
-  const crest = (u, v) => {
-    const center = 0.47 + 0.14 * Math.sin(TAU * 2 * u + 2.1);
-    return gauss(v - center, 0.07) * (0.5 + 0.5 * Math.sin(TAU * 3 * u + 0.9)) ** 2;
-  };
-  const layer = (field, palette) =>
-    [0, tileCols * cell]
-      .map((dx) => dither({ x0: dx, y0: auroraY, cols: tileCols, rows, cell, palette, field }))
-      .join("");
-
-  const clip = id("aurora");
-  const statusX = 18 + measure("mono", USER, 13) + 18;
-  const stats = p.stats.map((s, i) => {
-    const x = split + (i % 2) * ((W - split) / 2);
-    const y = idY + Math.floor(i / 2) * cellH;
-    return [
-      text(x + 20, y + 26, s.label, { font: "mono", size: 10.5, fill: T.text3, spacing: 1, upper: true }),
-      text(x + 20, y + 54, fill(s.value, data), { font: "mono", size: 19, fill: T.text1 }),
-      text(x + 20, y + 74, s.sub, { font: "sans", size: 12.5, fill: T.text3 }),
-    ].join("");
-  });
-
+  const w = small ? 420 : W;
+  const landscapeH = small ? 172 : 204;
+  const h = landscapeH + (small ? 84 : 88);
+  const plotWidth = small ? 360 : 540;
+  const plotHeight = (plotWidth / 180) * 68;
+  const left = small ? 20 : 32;
+  const nameSize = small ? 41 : 58;
   const body = [
-    frame(0, 0, W, H, USER, p.site),
-    // Status mark: four squares, one blinking.
-    rect(statusX, 17, 4, 4, { fill: T.accent }),
-    rect(statusX + 5, 17, 4, 4, { fill: T.accent }),
-    rect(statusX, 22, 4, 4, { fill: T.accent }),
-    `<g class="blink">${rect(statusX + 5, 22, 4, 4, { fill: T.accent })}</g>`,
-    text(statusX + 16, 27, p.status, { font: "mono", size: 12, fill: T.text1, spacing: 1.2, upper: true }),
-    // Aurora: two dithered layers drifting in opposite directions.
-    `<clipPath id="${clip}"><rect x="1" y="${auroraY + 0.5}" width="${W - 2}" height="${auroraH}"/></clipPath>`,
-    `<g clip-path="url(#${clip})">${rect(1, auroraY + 0.5, W - 2, auroraH, { fill: T.well })}`,
-    `<g class="drift-a">${layer(glow, T.aurora.slice(0, 4))}</g>`,
-    `<g class="drift-b">${layer(crest, T.aurora.slice(3))}</g></g>`,
-    hline(1, W - 1, idY + 0.5),
-    // Identity.
-    text(28, nameY, p.name, { font: "hand", size: 52, fill: T.text1 }),
-    ...intro.map((line, i) => text(28, introY + i * 23, line, { font: "sans", size: 16, fill: T.text2 })),
-    ...p.facts.map((f, i) =>
-      [
-        text(28, factsY + i * 26, f.label, { font: "mono", size: 11, fill: T.text3, spacing: 1, upper: true }),
-        text(110, factsY + i * 26, f.value, { font: "mono", size: 13.5, fill: T.text1 }),
-      ].join("")
-    ),
-    // Stats grid lines.
-    vline(split + 0.5, idY + 1, H - 1),
-    vline(split + (W - split) / 2 + 0.5, idY + 1, H - 1),
-    hline(split, W - 1, idY + cellH + 0.5),
-    ...stats,
+    `<defs><clipPath id="frame">${rect(0, 0, w, h, { rx: 14 })}</clipPath>
+      <linearGradient id="shade"><stop stop-color="#0c1117"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></linearGradient></defs>`,
+    '<g clip-path="url(#frame)">',
+    rect(0, 0, w, h, { fill: "#0c1117" }),
+    `<svg x="${w - plotWidth}" y="${landscapeH - plotHeight}" width="${plotWidth}" height="${plotHeight}" viewBox="0 0 180 68" shape-rendering="crispEdges">${nightSky()}</svg>`,
+    rect(w - plotWidth - 1, 0, small ? 250 : 220, landscapeH, { fill: "url(#shade)" }),
+    small ? '<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#0c1117"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></linearGradient><rect y="35" width="420" height="38" fill="url(#fade)"/>' : "",
+    `<g transform="translate(${left} ${small ? 20 : 34})" fill="none" stroke="#70e7b5" stroke-width="1.8">
+      <circle cx="3" cy="3" r="2.4"/><circle cx="3" cy="15" r="2.4"/><circle cx="14" cy="3" r="2.4"/>
+      <path d="M3 5v8m11-8q0 5-5.5 5T3 13"/></g>`,
+    text(left + 26, small ? 34 : 48, `@${USER}`, { font: "mono", size: 14, fill: "#70e7b5" }),
+    text(left - 2, small ? 84 : 116, p.name, { font: "hand", size: nameSize }),
+    ...wrap(p.intro, "sans", small ? 16 : 18, small ? 165 : 390).map((line, i) =>
+      text(left, (small ? 115 : 156) + i * 22, line, { font: "sans", size: small ? 16 : 18, fill: "#c6d1d7" })),
+    rect(0, landscapeH, w, h - landscapeH, { fill: T.panel }),
+    hline(0, w, landscapeH + 0.5),
+    ...p.stats.map((s, i) => {
+      const col = w / p.stats.length;
+      const x = col * (i + 0.5);
+      return [
+        i ? vline(Math.round(col * i) + 0.5, landscapeH + 17, h - 17) : "",
+        text(x, landscapeH + 39, fill(s.value, data), { font: "mono", size: small ? 24 : 27, anchor: "middle", fill: i ? T.text1 : "#70e7b5" }),
+        text(x, landscapeH + 64, s.label, { font: "sansMd", size: small ? 14 : 15, fill: "#bbc1c9", anchor: "middle" }),
+      ].join("");
+    }),
+    "</g>",
+    rect(0.5, 0.5, w - 1, h - 1, { stroke: T.line, rx: 14 }),
   ].join("");
-
   const css = `
-.blink{animation:blink 1.6s steps(1) infinite}
-@keyframes blink{50%{opacity:.15}}
-.drift-a{animation:drift-a 72s steps(${tileCols}) infinite}
-.drift-b{animation:drift-b 36s steps(${tileCols}) infinite}
-@keyframes drift-a{from{transform:translateX(0)}to{transform:translateX(-${tileCols * cell}px)}}
-@keyframes drift-b{from{transform:translateX(-${tileCols * cell}px)}to{transform:translateX(0)}}
-@media (prefers-reduced-motion:reduce){.blink,.drift-a,.drift-b{animation:none}}`;
-
-  return svgDoc(W, H, body, { title: `${p.name}. ${p.intro}`, css });
+@media (prefers-reduced-motion:no-preference) {
+  .aurora{animation:glow 9s ease-in-out infinite alternate}
+  .ripples{animation:ripple 4s steps(3) infinite alternate}
+  .smoke{animation:rise 5s steps(6) infinite}
+  @keyframes glow{from{opacity:.78}to{opacity:1}}
+  @keyframes ripple{to{transform:translateX(3px)}}
+  @keyframes rise{0%{opacity:0}30%{opacity:.42}100%{opacity:0;transform:translate(3px,-6px)}}
+  .stars{animation:twinkle 5s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:0.55}to{opacity:1}}
+}`;
+  return svgDoc(w, h, body, { title: headerAlt(data), css });
 }
 
 /* Banners for the project cards: 404 x 208. */
@@ -582,67 +626,40 @@ function card(f, data) {
   return svgDoc(CW, CARD_H, body, { title: `${f.name}: ${f.description}` });
 }
 
-async function openSource(data) {
-  const os = config.openSource;
+// Each count opens the exact public search behind it. Individual links in
+// the notes point to the most useful changes to read.
+function openSource(data) {
+  const { highlights, projects } = config.openSource;
   const countFor = (repos) => repos.reduce((sum, r) => sum + (data.counts[r] ?? 0), 0);
-  const rows = os.projects
-    .map((p, i) => ({ ...p, i, count: countFor(p.repos) }))
-    .filter((p) => p.count > 0)
-    .sort((a, b) => b.count - a.count || a.i - b.i);
-
-  const listed = new Set(os.projects.flatMap((p) => p.repos));
-  const others = Object.keys(data.counts).filter((r) => !listed.has(r));
-
-  const noteX = 330;
-  const noteW = W - noteX - 28;
-  const all = [
-    ...(await Promise.all(
-      rows.map(async (p) => ({
-        name: p.name,
-        logo: `data:image/png;base64,${await avatar(p.owner)}`,
-        count: String(p.count),
-        note: wrap(p.note, "sans", 13.5, noteW, 2),
-      }))
-    )),
-    ...os.extra.map((e) => ({ name: e.name, logo: dataUri(e.logo), count: e.count, note: wrap(e.note, "sans", 13.5, noteW, 2) })),
-  ];
-
-  let y = 44 + 38;
-  const lines = [];
-  for (const r of all) {
-    const h = Math.max(50, 18 + r.note.length * 20 + 12);
-    const mid = y + h / 2;
-    lines.push(
-      hline(1, W - 1, y + 0.5, T.faint),
-      tile(28, mid - 12, 24, r.logo, { rx: 6 }),
-      text(64, mid + 5, r.name, { font: "sansMd", size: 15, fill: T.text1 }),
-      text(232, mid + 5, r.count, { font: "mono", size: 14, fill: /^\d+$/.test(r.count) ? T.accent : T.text3 }),
-      ...r.note.map((line, i) =>
-        text(noteX, mid + 5 - ((r.note.length - 1) * 20) / 2 + i * 20, line, { font: "sans", size: 13.5, fill: T.text2 })
-      )
-    );
-    y += h;
+  function pulls(repos) {
+    const count = countFor(repos);
+    const query = [PUBLIC_PRS, ...repos.map(repo => `repo:${repo}`)].join(" ");
+    return `[${count}&nbsp;PR${count === 1 ? "" : "s"}](https://github.com/search?q=${encodeURIComponent(query)}&type=pullrequests)`;
   }
-  if (others.length) {
-    lines.push(
-      hline(1, W - 1, y + 0.5, T.faint),
-      text(28, y + 28, `+ ${others.length} more in ${others.join(", ")}`, { font: "mono", size: 11.5, fill: T.text3 })
-    );
-    y += 44;
-  }
-  const H = y + 8;
-  const orgs = new Set(Object.keys(data.counts).map((r) => r.split("/")[0])).size;
+  const featured = highlights.map(({ name, logo, label, url, repos, note }) => {
+    const meta = [label && `[${label}](${url})`, repos && pulls(repos)].filter(Boolean);
+    const target = repos ? `https://github.com/${repos[0]}` : url;
+    const icon = `<a href="${esc(target)}"><img src="./profile/assets/logos/${logo}" width="20" height="20" align="absmiddle" alt="${esc(name)}"></a>`;
+    return `${icon} &nbsp;**${name}** · ${meta.join(" · ")}<br>${note}`;
+  });
 
-  const body = [
-    frame(0, 0, W, H, "open source", `${data.merged} merged prs · ${orgs} orgs · refreshed daily`),
-    text(28, 44 + 24, "project", { font: "mono", size: 10.5, fill: T.text3, spacing: 1, upper: true }),
-    text(232, 44 + 24, "merged", { font: "mono", size: 10.5, fill: T.text3, spacing: 1, upper: true }),
-    text(noteX, 44 + 24, "what I did", { font: "mono", size: 10.5, fill: T.text3, spacing: 1, upper: true }),
-    ...lines,
-  ].join("");
+  const listed = new Set([...highlights, ...projects].flatMap(p => p.repos ?? []));
+  const others = Object.keys(data.counts).filter(repo => !listed.has(repo)).sort();
+  const more = [...projects, ...others.map(repo => ({ name: repo, repos: [repo] }))]
+    .filter(p => countFor(p.repos));
+  const names = more.slice(0, 2).map(p => p.name);
+  if (more.length > 2) names.push(`${more.length - 2} more`);
+  const summary = new Intl.ListFormat("en-GB").format(names);
+  const entries = more.map(p => `- **${p.name}** · ${pulls(p.repos)}${p.note ? `<br>${p.note}` : ""}`);
 
-  const alt = `Open source: ${data.merged} merged pull requests. ${all.map((r) => `${r.name} (${r.count})`).join(", ")}.`;
-  return svgDoc(W, H, body, { title: alt });
+  return [
+    "### Open source",
+    ...featured,
+    `<details>\n<summary>${summary || "All merged pull requests"}</summary>`,
+    entries.join("\n"),
+    `[All ${data.merged} merged pull requests](https://github.com/search?q=${encodeURIComponent(PUBLIC_PRS)}&type=pullrequests) across ${Object.keys(data.counts).length} public repositories outside my account.`,
+    "</details>",
+  ].join("\n\n");
 }
 
 function community() {
@@ -692,48 +709,40 @@ function writing(posts) {
 
 // One linked row. GitHub renders each image as a single link, so the
 // directory is a grid of these rather than one picture full of dead text.
-function chip({ title, line, icon, tileFill = "#ffffff", inset = 1, slice = true }) {
-  const w = 430;
-  const h = 86;
-  const shown = wrap(line, "sans", 13, w - 70 - 22, 1)[0];
+// Small screens keep the two columns, with a larger title beside the icon
+// and room for a two-line summary underneath.
+function chip({ title, line, icon, tileFill = "#ffffff", inset = 1, slice = true }, small) {
+  const w = small ? 210 : 430;
+  const h = small ? 116 : 86;
+  const x = small ? 14 : 16;
+  const titleX = small ? 56 : 70;
+  const summary = wrap(line, "sans", small ? 15 : 13, small ? w - 28 : w - 92, small ? 2 : 1);
   const body = [
     rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 12 }),
-    tile(16, 22, 42, dataUri(icon), { rx: 10, fill: tileFill, inset, slice }),
-    text(70, 40, title, { font: "sansMd", size: fit(title, "sansMd", 16, w - 70 - 36), fill: T.text1 }),
-    text(70, 62, shown, { font: "sans", size: 13, fill: T.text2 }),
-    arrow(w - 28, 28, 8, T.accent),
+    tile(x, small ? 16 : 22, small ? 34 : 42, dataUri(icon), { rx: small ? 8 : 10, fill: tileFill, inset, slice }),
+    text(titleX, small ? 39 : 40, title, { font: "sansMd", size: fit(title, "sansMd", 17, w - titleX - (small ? 14 : 36)) }),
+    ...summary.map((part, i) => text(small ? x : titleX, small ? 74 + i * 20 : 62, part, {
+      size: small ? 15 : 13, fill: small ? "#c2c7cd" : T.text2,
+    })),
+    small ? "" : arrow(w - 28, 28, 8, T.accent),
   ].join("");
   return svgDoc(w, h, body, { title: `${title}. ${line}` });
 }
 
-function labelChip(label) {
-  const w = 430;
-  const h = 44;
+function labelChip(label, small) {
+  const w = small ? 210 : 430;
+  const h = small ? 50 : 44;
   const body = [
     rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 12 }),
-    text(18, 28, label, { font: "mono", size: 13, fill: T.text1, spacing: 0.4 }),
-    arrow(w - 28, 18, 8, T.accent),
+    text(18, h / 2 + 5, label, { font: "mono", size: small ? 16 : 14, spacing: 0.4 }),
+    arrow(w - 28, h / 2 - 4, 8, T.accent),
   ].join("");
   return svgDoc(w, h, body, { title: label });
 }
 
-function link(l) {
-  const w = W / config.links.length;
-  const h = 58;
-  const label = l.label.toUpperCase();
-  const tw = measure("mono", label, 12, 1.2) + 16;
-  const x = (w - tw) / 2;
-  const body = [
-    rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 10 }),
-    text(x, 34, label, { font: "mono", size: 12, fill: T.text1, spacing: 1.2 }),
-    arrow(x + tw - 8, 24, 7, T.accent),
-  ].join("");
-  return svgDoc(n(w), h, body, { title: l.label });
-}
-
 /* ── Build ────────────────────────────────────────────────────────────── */
 
-console.log("Fetching data…");
+console.log(process.argv.includes("--offline") ? "Using cached data…" : "Fetching data…");
 const counts = await cached("counts", mergedPullRequests);
 const npm = {};
 for (const pkg of config.npmPackages) npm[pkg] = await cached(`npm:${pkg}`, () => npmDownloads(pkg));
@@ -767,75 +776,63 @@ const write = (name, svg) => {
 };
 
 write("header.svg", header(data));
+write("header-mobile.svg", header(data, true));
 
+const p = config.profile;
 const directory = [
-  { href: "https://junaidshaukat.com/projects", alt: "Projects", svg: labelChip("projects") },
-  { href: "https://junaidshaukat.com/devrel", alt: "DevRel and communities", svg: labelChip("devrel") },
+  { href: `${p.siteUrl}/projects`, alt: "Projects", label: "projects" },
+  { href: `${p.siteUrl}/devrel`, alt: "Developer communities", label: "community" },
 ];
 const rows = Math.max(config.featured.length, config.community.length);
 for (let i = 0; i < rows; i++) {
   const f = config.featured[i];
   const c = config.community[i];
   if (f) {
+    const line = fill(f.line || f.description, data);
     directory.push({
-      href: f.url,
-      alt: `${f.name}: ${f.line || f.description}`,
-      svg: chip({
-        title: f.name,
-        line: f.line || f.description,
-        icon: f.icon,
-        tileFill: f.iconTile || "#ffffff",
-      }),
+      href: f.url, alt: `${f.name}. ${line}`,
+      title: f.name, line, icon: f.icon, tileFill: f.iconTile,
     });
   }
   if (c) {
     directory.push({
-      href: c.url,
-      alt: `${c.title}: ${c.line || c.detail}`,
-      svg: chip({
-        title: c.title.replace(/^Host, /, ""),
-        line: c.line || c.detail,
-        icon: c.logo,
-        tileFill: c.tile,
-        inset: c.inset ?? 1,
-        slice: !c.inset,
-      }),
+      href: c.url, alt: `${c.title}. ${c.line}`,
+      title: c.title.replace(/^Host, /, ""), compact: c.compact, line: c.line,
+      icon: c.logo, tileFill: c.tile, inset: c.inset, slice: !c.inset,
     });
   }
 }
 directory.forEach((item, i) => {
-  item.file = `dir-${i + 1}.svg`;
-  write(item.file, item.svg);
+  item.file = `dir-${i + 1}`;
+  write(`${item.file}.svg`, item.label ? labelChip(item.label) : chip(item));
+  const mobile = { ...item, title: item.compact || item.title };
+  write(`${item.file}-mobile.svg`, item.label ? labelChip(item.label, true) : chip(mobile, true));
 });
-
-config.links.forEach((l, i) => write(`link-${i + 1}.svg`, link(l)));
 
 writeFileSync(CACHE, `${JSON.stringify(cache, null, 2)}\n`);
 
 /* ── README ───────────────────────────────────────────────────────────── */
 
-const img = (name, width, alt) =>
-  `<img src="./profile/generated/${name}?v=${files[name]}" width="${width}" alt="${esc(alt)}">`;
-const a = (href, inner) => `<a href="${href}">${inner}</a>`;
-const p = config.profile;
+const asset = name => `./profile/generated/${name}.svg?v=${files[`${name}.svg`]}`;
+const picture = (name, width, alt) =>
+  `<picture><source media="(max-width: 1011px)" srcset="${asset(name + "-mobile")}">` +
+  `<img src="${asset(name)}" width="${width}" alt="${esc(alt)}"></picture>`;
+const a = (href, inner) => `<a href="${esc(href)}">${inner}</a>`;
 
 const dirRows = [];
 for (let i = 0; i < directory.length; i += 2) {
-  dirRows.push(
-    directory
-      .slice(i, i + 2)
-      .map((item) => a(item.href, img(item.file, "50%", item.alt)))
-      .join("")
-  );
+  dirRows.push(directory.slice(i, i + 2).map(item => a(item.href, picture(item.file, "50%", item.alt))).join(""));
 }
 
 const readme = `<!-- Generated by scripts/build-profile.mjs from profile.config.json. Edit those, not this file. -->
 
-${a(p.siteUrl, img("header.svg", "100%", `${p.name}. ${p.intro}`))}
+${a(p.siteUrl, picture("header", "100%", headerAlt(data)))}
+
+${openSource(data)}
 
 ${dirRows.join("<br>")}
 
-<p align="center">${config.links.map((l, i) => a(l.url, img(`link-${i + 1}.svg`, `${100 / config.links.length}%`, l.label))).join("")}</p>
+<p align="center">${config.links.map(l => a(l.url, esc(l.label))).join(" &nbsp;·&nbsp; ")}</p>
 `;
 
 writeFileSync(at("README.md"), readme);

@@ -1,15 +1,25 @@
-# How this profile is built
+# Updating the profile
 
-`README.md` and the panels in `profile/generated/` are generated. Don't edit them by hand.
-
-- **Words, projects, links:** edit `profile.config.json`. Placeholders like `{merged}`, `{npmTotal}`, `{npm:tkntracker}`, `{language}` and `{updated}` are filled from live data.
-- **Generator:** `scripts/build-profile.mjs`, Node standard library only.
-- **Images:** banners and logos live in `profile/assets/`. Project banners are either an image (`"type": "image"`) or drawn by the script (`code`, `icon`, `terminal`).
-- **Fonts:** Geist Mono, Instrument Sans and Gochi Hand, embedded into each panel. All under the SIL Open Font License; see `fonts/OFL-*.txt`.
-- **Updates:** `.github/workflows/refresh.yml` rebuilds everything daily and whenever the config changes. If an API call fails, the last good value in `profile/cache.json` is used.
-
-Run it locally:
+Edit `profile.config.json` and rebuild with Node 22. The generator writes `README.md` and both sizes of each panel under `profile/generated/`.
 
 ```sh
+# Refresh the data from GitHub and npm
 GITHUB_TOKEN=$(gh auth token) node scripts/build-profile.mjs
+
+# Preview with the last successful data, without making network requests
+node scripts/build-profile.mjs --offline
 ```
+
+## What to edit
+
+- `profile` controls the signature, intro and stats. The generator fills in `{merged}`, `{repoCount}`, `{npmTotal}` and per-package values such as `{npm:@isdisposable/js}`.
+- `openSource.highlights` appears above the fold. Each entry has a name, a logo from `profile/assets/logos/` and a short Markdown note. Use `label` and `url` to link to a program or release team. Omit `repos` for a role that is independent of PRs.
+- `openSource.projects` populates the expandable list. Group related repositories in a single `repos` array. Use each repository once across both lists. A newly discovered repository appears automatically until you give it a description.
+- `featured` and `community` supply the two columns of cards. Keep `line` short enough for one desktop line and two mobile lines. The optional `compact` field shortens a community title on phones.
+- `links` controls the footer.
+
+## How it works
+
+The GitHub search counts public merged pull requests authored by the profile owner in repositories outside their account. Each count links to its search. The daily workflow reruns the generator on a schedule and after changes to the inputs. Failed lookups and incomplete PR searches fall back to the last good data in `profile/cache.json`.
+
+The pixel landscape and cards are drawn by `scripts/build-profile.mjs` with no external dependencies. GitHub serves them as images, so the artwork embeds its fonts. Geist Mono, Instrument Sans and Gochi Hand are licensed under the SIL Open Font License. See `fonts/OFL-*.txt`.
