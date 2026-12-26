@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the profile: SVG panels in profile/generated/ and README.md, from
-// profile.config.json plus live GitHub, npm and blog data. Standard library
+// profile.config.json plus live GitHub and npm data. Standard library
 // only. .github/workflows/refresh.yml runs it once a day.
 //
 //   GITHUB_TOKEN=$(gh auth token) node scripts/build-profile.mjs
@@ -23,10 +23,8 @@ const CACHE = at("profile/cache.json");
 const T = {
   panel: "#111214",
   line: "#26282c",
-  faint: "#1c1d20",
   text1: "#f2f3f4",
   text2: "#a1a5ac",
-  text3: "#80858d",
   accent: "#47b990",
 };
 
@@ -191,19 +189,10 @@ function svgDoc(w, h, body, { title, css = "" }) {
     .map((k) => `@font-face{font-family:${FONTS[k].family};src:url(data:font/woff2;base64,${FONTS[k].b64}) format("woff2")}`)
     .join("");
   used = new Set();
+  uid = 0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(
     title
   )}"><title>${esc(title)}</title><style>${faces}text{font-kerning:normal;white-space:pre}${css}</style>${body}</svg>`;
-}
-
-// Panel chrome: a rounded frame with a title bar. Returns the bar's markup.
-function frame(x, y, w, h, label, right) {
-  return [
-    rect(x + 0.5, y + 0.5, w - 1, h - 1, { fill: T.panel, stroke: T.line, rx: 12 }),
-    text(x + 18, y + 27, label, { font: "mono", size: 13, fill: T.text1 }),
-    right ? text(x + w - 18, y + 27, right, { font: "mono", size: 12, fill: T.text3, anchor: "end" }) : "",
-    hline(x + 1, x + w - 1, y + 43),
-  ].join("");
 }
 
 /* ── Ordered dithering ────────────────────────────────────────────────── */
@@ -322,22 +311,6 @@ async function npmDownloads(pkg) {
   return total;
 }
 
-async function latestPosts(feed, count) {
-  const res = await fetch(feed, { headers: { "User-Agent": USER } });
-  if (!res.ok) throw new Error(`${res.status} for ${feed}`);
-  const xml = await res.text();
-  const tag = (block, name) =>
-    (block.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`)) ?? [])[1]
-      ?.replace(/<!\[CDATA\[|\]\]>/g, "")
-      .replace(/&amp;/g, "&")
-      .trim();
-  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, count).map(([, item]) => ({
-    title: tag(item, "title"),
-    url: tag(item, "link"),
-    date: new Date(tag(item, "pubDate")).toISOString().slice(0, 10),
-  }));
-}
-
 /* ── Formatting ───────────────────────────────────────────────────────── */
 
 const compact = (v) => (v < 1000 ? String(v) : `${(v / 1000).toFixed(1).replace(/\.0$/, "")}k`);
@@ -355,6 +328,7 @@ function fill(template, data, repo) {
     if (key === "merged") return String(data.merged);
     if (key === "npmTotal") return compact(data.npmTotal);
     if (key === "language") return repo?.language ?? "";
+    if (key === "forks") return String(repo.forks);
     if (key === "stars") return String(repo?.stars ?? "");
     if (key === "updated") return repo?.pushed ? shortDate(repo.pushed) : "";
     throw new Error(`unknown placeholder {${key}}`);
@@ -371,7 +345,6 @@ function nightSky() {
   let seed = 907;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
   const sky = [];
-  const stars = [];
   const width = 180;
   const height = 68;
   const water = 56;
@@ -387,14 +360,6 @@ function nightSky() {
       return (0.46 * v + 0.94 * curtain) * Math.min(1, u * 1.9);
     },
   }), "</g>");
-  for (let i = 0; i < 68; i++) {
-    const x = Math.floor(random() * width);
-    const y = Math.floor(random() * 33);
-    const cross = i % 10 === 0;
-    const star = cross ? "M-1 0h3v1h-3zM0 -1h1v3h-1z" : "M0 0h1v1h-1z";
-    stars.push(`<path transform="translate(${x} ${y})" opacity="${cross ? 1 : 0.45}" d="${star}"/>`);
-  }
-  sky.push(`<g class="stars" fill="#c4ffe2">${stars.join("")}</g>`);
   sky.push(`<path fill="#ffefbd" transform="translate(119 8)" d="M4 0h4v1H6v2H5v4h1v2h2v1h4V9h1V8h1v3h-1v2h-2v1H4v-1H2v-2H1V9H0V4h1V2h2V1h1z"/>`);
 
   // Stepped ridges with a narrow rim of reflected light.
@@ -441,35 +406,85 @@ function nightSky() {
   return sky.join("");
 }
 
+// One point per public merge. Shuffle the sky once per layout, then take
+// the first N cells. Existing points stay in place as new PRs are merged.
+function mergeStars(count, small, landscapeH) {
+  if (!count) return "";
+  const cell = small ? 2 : 3;
+  const points = [];
+  const focus = small ? [389, 48] : [634, 36];
+  const moon = small ? [312, landscapeH - 106] : [698, 45];
+  const limit = small ? 416 : 854;
+  for (let y = 6; y <= (small ? landscapeH - 80 : 78); y += cell) {
+    for (let x = small ? 286 : 620; x < limit; x += cell) {
+      // Reserve space for the lettering, the arrow, the moon and the ridgeline.
+      if (small && y < 46 && x < 400) continue;
+      if (small && x > 385 && y > landscapeH - 100) continue;
+      if (!small && ((x > 805 && y > 46) || (x < 630 && y < 38))) continue;
+      if (Math.hypot(x - moon[0], y - moon[1]) < (small ? 19 : 28)) continue;
+      if (Math.hypot(x - focus[0], y - focus[1]) < (small ? 12 : 18)) continue;
+      points.push([x, y]);
+    }
+  }
+  let seed = 4242;
+  for (let i = points.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 2 ** 32) * (i + 1));
+    [points[i], points[j]] = [points[j], points[i]];
+  }
+  points.unshift(focus);
+  if (count > points.length) throw new Error("Too many merged PRs for the star grid");
+  const dots = points.slice(0, count).map(([x, y], i) => {
+    const large = i % 13 === 0;
+    const size = (small ? 1 : 1.55) * (i === 0 ? 2 : large ? 1.1 : 0.8 + (i % 4) / 6);
+    const shape = large ? "M-0.5-2.5h1v2h2v1h-2v2h-1v-2h-2v-1h2z" : "M-.5-.5h1v1h-1z";
+    const fill = i === 0 ? "#ffdc8b" : large ? "#fff4d8" : "#b5ffe7";
+    return `<path class="star" transform="translate(${x} ${y}) scale(${n(size)})" fill="${fill}" d="${shape}"/>`;
+  });
+  const ink = "#ffe0a3";
+  const arc = small
+    ? "M363 24q21 -8 24 13m-6 -5 6 6 3 -8"
+    : "M575 41q16 -26 34 -16q10 5 1 10q-8 4 -6 -5q2 -13 20 -3m-7 1 8 -1 -3 -7";
+  return [
+    '<g class="sky">', ...dots, "</g>",
+    text(small ? 209 : 398, small ? 32 : 46, "one star per merged PR", { font: "hand", size: small ? 15 : 17, fill: ink }),
+    `<path fill="none" stroke="${ink}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="${arc}"/>`,
+  ].join("");
+}
+
 function headerAlt(data) {
   const { name, intro, stats } = config.profile;
-  return [name, intro, ...stats.map(s => `${fill(s.value, data)} ${s.label}`)].join(" · ");
+  return [name, intro.replaceAll("\n", " "), "One star per merged PR", ...stats.map(s => `${fill(s.value, data)} ${s.label}`)].join(" · ");
 }
 
 function header(data, small = false) {
   const p = config.profile;
   const w = small ? 420 : W;
-  const landscapeH = small ? 172 : 204;
+  const landscapeH = small ? 194 : 204;
   const h = landscapeH + (small ? 84 : 88);
   const plotWidth = small ? 360 : 540;
   const plotHeight = (plotWidth / 180) * 68;
   const left = small ? 20 : 32;
   const nameSize = small ? 41 : 58;
+  const introSize = small ? 16 : 18;
+  const intro = p.intro.split("\n").flatMap(line => wrap(line, "sans", introSize, small ? 260 : 390));
   const body = [
     `<defs><clipPath id="frame">${rect(0, 0, w, h, { rx: 14 })}</clipPath>
       <linearGradient id="shade"><stop stop-color="#0c1117"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></linearGradient></defs>`,
     '<g clip-path="url(#frame)">',
     rect(0, 0, w, h, { fill: "#0c1117" }),
     `<svg x="${w - plotWidth}" y="${landscapeH - plotHeight}" width="${plotWidth}" height="${plotHeight}" viewBox="0 0 180 68" shape-rendering="crispEdges">${nightSky()}</svg>`,
-    rect(w - plotWidth - 1, 0, small ? 250 : 220, landscapeH, { fill: "url(#shade)" }),
-    small ? '<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#0c1117"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></linearGradient><rect y="35" width="420" height="38" fill="url(#fade)"/>' : "",
+    rect(w - plotWidth - 1, 0, small ? 276 : 220, landscapeH, { fill: "url(#shade)" }),
+    small ? `<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#0c1117"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></linearGradient><rect y="${landscapeH - plotHeight - 1}" width="420" height="38" fill="url(#fade)"/>` : "",
+    small ? '<radialGradient id="veil"><stop stop-color="#0c1117" stop-opacity=".75"/><stop offset="1" stop-color="#0c1117" stop-opacity="0"/></radialGradient><ellipse cx="220" cy="115" rx="86" ry="38" fill="url(#veil)"/>' : "",
+    mergeStars(data.merged, small, landscapeH),
     `<g transform="translate(${left} ${small ? 20 : 34})" fill="none" stroke="#70e7b5" stroke-width="1.8">
       <circle cx="3" cy="3" r="2.4"/><circle cx="3" cy="15" r="2.4"/><circle cx="14" cy="3" r="2.4"/>
       <path d="M3 5v8m11-8q0 5-5.5 5T3 13"/></g>`,
     text(left + 26, small ? 34 : 48, `@${USER}`, { font: "mono", size: 14, fill: "#70e7b5" }),
-    text(left - 2, small ? 84 : 116, p.name, { font: "hand", size: nameSize }),
-    ...wrap(p.intro, "sans", small ? 16 : 18, small ? 165 : 390).map((line, i) =>
-      text(left, (small ? 115 : 156) + i * 22, line, { font: "sans", size: small ? 16 : 18, fill: "#c6d1d7" })),
+    text(left - 2, small ? 79 : 106, p.name, { font: "hand", size: nameSize }),
+    ...intro.map((line, i) =>
+      text(left, (small ? 108 : 142) + i * (small ? 22 : 25), line, { font: "sans", size: introSize, fill: "#dae3e8" })),
     rect(0, landscapeH, w, h - landscapeH, { fill: T.panel }),
     hline(0, w, landscapeH + 0.5),
     ...p.stats.map((s, i) => {
@@ -492,8 +507,11 @@ function header(data, small = false) {
   @keyframes glow{from{opacity:.78}to{opacity:1}}
   @keyframes ripple{to{transform:translateX(3px)}}
   @keyframes rise{0%{opacity:0}30%{opacity:.42}100%{opacity:0;transform:translate(3px,-6px)}}
-  .stars{animation:twinkle 5s ease-in-out infinite alternate}
-  @keyframes twinkle{from{opacity:0.55}to{opacity:1}}
+  .star{animation:twinkle 4s ease-in-out infinite alternate}
+  .star:nth-child(3n){animation-delay:-3s;animation-duration:3s}
+  .star:nth-child(3n+2){animation-delay:-5s;animation-duration:5s}
+  .star:first-child{animation:none}
+  @keyframes twinkle{from{opacity:.36}to{opacity:1}}
 }`;
   return svgDoc(w, h, body, { title: headerAlt(data), css });
 }
@@ -542,48 +560,26 @@ function communityIcon(org) {
   return svgDoc(32, 34, body, { title: org.name });
 }
 
-function writing(posts) {
-  const wcfg = config.writing;
-  const host = wcfg.url.replace(/^https?:\/\//, "");
-  const rows = [
-    { title: wcfg.pinned.title, right: wcfg.pinned.detail, pinned: true },
-    ...posts.map((p) => ({ title: p.title, right: p.date })),
-  ];
-  let y = 44;
-  const out = [];
-  for (const r of rows) {
-    out.push(
-      y > 44 ? hline(1, W - 1, y + 0.5, T.faint) : "",
-      r.pinned ? rect(28, y + 17, 52, 18, { rx: 4, fill: "rgba(71,185,144,0.14)" }) : "",
-      r.pinned ? text(54, y + 30, "course", { font: "mono", size: 10, fill: T.accent, anchor: "middle", spacing: 0.8, upper: true }) : "",
-      text(r.pinned ? 92 : 28, y + 31, r.title, { font: r.pinned ? "sansMd" : "sans", size: 15, fill: T.text1 }),
-      text(W - 28, y + 31, r.right, { font: "mono", size: 12, fill: T.text3, anchor: "end" })
-    );
-    y += 50;
-  }
-  const H = y + 2;
-  const body = [frame(0, 0, W, H, "writing", host), ...out].join("");
-  return svgDoc(W, H, body, { title: `Writing: ${rows.map((r) => r.title).join("; ")}` });
-}
-
 // One linked row. GitHub renders each image as a single link, so the
 // directory is a grid of these rather than one picture full of dead text.
 // Small screens keep the two columns, with a larger title beside the icon
 // and room for a two-line summary underneath.
-function chip({ title, line, icon, tileFill = "#ffffff" }, small) {
+function chip({ title, line, meta, icon, tileFill = "#ffffff" }, small) {
   const w = small ? 210 : 430;
   const h = small ? 116 : 86;
   const x = small ? 14 : 16;
   const titleX = small ? 56 : 70;
+  const metaWidth = !small && meta ? measure("mono", meta, 11.5) + 18 : 0;
   const summary = wrap(line, "sans", small ? 15 : 13, small ? w - 28 : w - 92, small ? 2 : 1);
   const body = [
     rect(4.5, 4.5, w - 9, h - 9, { fill: T.panel, stroke: T.line, rx: 12 }),
     tile(x, small ? 16 : 22, small ? 34 : 42, dataUri(icon), { rx: small ? 8 : 10, fill: tileFill }),
-    text(titleX, small ? 39 : 40, title, { font: "sansMd", size: fit(title, "sansMd", 17, w - titleX - (small ? 14 : 36)) }),
+    text(titleX, small ? 39 : 40, title, { font: "sansMd", size: fit(title, "sansMd", 17, w - titleX - (small ? 14 : 46) - metaWidth) }),
     ...summary.map((part, i) => text(small ? x : titleX, small ? 74 + i * 20 : 62, part, {
       size: small ? 15 : 13, fill: small ? "#c2c7cd" : T.text2,
     })),
-    small ? "" : arrow(w - 28, 28, 8, T.accent),
+    !small && meta ? text(w - 41, 39, meta, { font: "mono", size: 11.5, fill: "#99c9ba", anchor: "end" }) : "",
+    small ? "" : arrow(w - 28, 30, 8, T.accent),
   ].join("");
   return svgDoc(w, h, body, { title: `${title}. ${line}` });
 }
@@ -598,19 +594,17 @@ const repos = {};
 for (const f of config.featured.filter((f) => f.repo)) {
   repos[f.repo] = await cached(`repo:${f.repo}`, async () => {
     const r = await github(`/repos/${f.repo}`);
-    return { language: r.language, stars: r.stargazers_count, pushed: r.pushed_at };
+    return { language: r.language, stars: r.stargazers_count, forks: r.forks_count, pushed: r.pushed_at };
   });
 }
-const posts = await cached("posts", () => latestPosts(config.writing.feed, config.writing.count));
 
 const data = {
   counts,
   merged: Object.values(counts).reduce((a, b) => a + b, 0),
   npm,
   npmTotal: Object.values(npm).reduce((a, b) => a + b, 0),
-  repos,
 };
-console.log(`  ${data.merged} merged PRs, ${data.npmTotal} npm downloads, ${posts.length} posts`);
+console.log(`  ${data.merged} merged PRs, ${data.npmTotal} npm downloads`);
 
 console.log("Rendering…");
 mkdirSync(OUT, { recursive: true });
@@ -629,11 +623,15 @@ write("header-mobile.svg", header(data, true));
 const p = config.profile;
 const directory = config.featured.map((project, i) => {
   const file = `project-${i + 1}`;
-  const line = fill(project.line, data);
-  const item = { title: project.name, line, icon: project.icon, tileFill: project.iconTile };
+  const interpolate = value => fill(value, data, repos[project.repo]);
+  const line = interpolate(project.line);
+  const meta = project.meta && interpolate(project.meta);
+  const item = { title: project.name, line, meta, icon: project.icon, tileFill: project.iconTile };
   write(`${file}.svg`, chip(item));
-  write(`${file}-mobile.svg`, chip({ ...item, title: project.compact || item.title }, true));
-  return { file, href: project.url, alt: `${project.name}. ${line}` };
+  write(`${file}-mobile.svg`, chip({
+    ...item, title: project.compact || item.title, line: interpolate(project.compactLine || project.line),
+  }, true));
+  return { file, href: project.url, alt: [project.name, meta, line].filter(Boolean).join(" · ") };
 });
 
 const iconFile = org => `logo-${path.parse(org.logo).name}`;
@@ -673,6 +671,13 @@ ${openSource(data)}
 ### My projects
 
 ${dirRows.join("<br>")}
+
+<details>
+<summary>Fine-tuning, agents and SQL demos</summary>
+
+${config.explore.map(note => `- ${note}`).join("\n")}
+
+</details>
 
 <p align="center">Ambassador&nbsp;for&nbsp;${communityLinks(config.community.ambassadors)}<br>Events&nbsp;with&nbsp;${communityLinks(config.community.events)}</p>
 

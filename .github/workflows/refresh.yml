@@ -1,7 +1,7 @@
 name: Refresh profile
 
 # Rebuilds the profile panels and README from profile.config.json plus live
-# GitHub, npm and blog data, so no number on the profile is typed by hand.
+# GitHub and npm data, so no number on the profile is typed by hand.
 
 on:
   schedule:

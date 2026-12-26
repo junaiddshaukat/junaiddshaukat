@@ -4,7 +4,7 @@
     "name": "junaid shaukat",
     "site": "junaidshaukat.com",
     "siteUrl": "https://junaidshaukat.com",
-    "intro": "I build open source tools and AI products.",
+    "intro": "I design, build, and market AI apps.\nI love contributing to open source.",
     "stats": [
       {
         "value": "{merged}",
@@ -25,27 +25,50 @@
       "name": "isDisposable",
       "url": "https://github.com/isdisposable/js",
       "icon": "profile/assets/isdisposable.png",
-      "line": "Detect disposable emails · {npm:@isdisposable/js} downloads"
+      "line": "Check for disposable email addresses offline.",
+      "meta": "{npm:@isdisposable/js} downloads",
+      "compactLine": "Detect disposable emails · {npm:@isdisposable/js} downloads"
+    },
+    {
+      "name": "finetune-anywhere",
+      "url": "https://github.com/junaiddshaukat/finetune-anywhere",
+      "icon": "profile/assets/finetune.svg",
+      "line": "Fine-tune a small model and run it locally.",
+      "repo": "junaiddshaukat/finetune-anywhere",
+      "meta": "{forks} forks",
+      "compactLine": "Fine-tune a model locally · {forks} forks"
+    },
+    {
+      "name": "tkntracker",
+      "url": "https://github.com/junaiddshaukat/tkntracker",
+      "icon": "profile/assets/tkntracker.svg",
+      "iconTile": "#211b39",
+      "line": "Track token usage across 24 coding tools.",
+      "meta": "CLI"
     },
     {
       "name": "Divisio",
       "url": "https://github.com/junaiddshaukat/Divisio",
       "icon": "profile/assets/divisio-mark.png",
       "iconTile": "#000000",
-      "line": "Run coding agents in separate Git worktrees."
+      "line": "Run coding agents in separate Git worktrees.",
+      "meta": "macOS"
     },
     {
-      "name": "finetune-anywhere",
-      "url": "https://github.com/junaiddshaukat/finetune-anywhere",
-      "icon": "profile/assets/finetune.svg",
-      "line": "Fine-tune a small model and run it locally."
+      "name": "QueryMaster",
+      "url": "https://github.com/junaiddshaukat/querymaster",
+      "icon": "profile/assets/querymaster.svg",
+      "iconTile": "#255dde",
+      "line": "Query PostgreSQL in plain English.",
+      "meta": "TypeScript"
     },
     {
       "name": "Glassmail for Claude",
       "compact": "Glassmail",
       "url": "https://github.com/junaiddshaukat/glassmail-claude-plugin",
       "icon": "profile/assets/glassmail.png",
-      "line": "Connect Claude to your Mac inbox via MCP."
+      "line": "Search and draft emails with Claude.",
+      "meta": "MCP"
     }
   ],
   "openSource": {
@@ -188,12 +211,6 @@
         "logo": "olostep.png"
       },
       {
-        "name": "Dev Weekends",
-        "url": "https://luma.com/rs6cc6oh",
-        "logo": "devweekends.png",
-        "tile": "#000000"
-      },
-      {
         "name": "Replit",
         "url": "https://luma.com/kaypizov",
         "logo": "replit-symbol-white.svg",
@@ -213,16 +230,6 @@
         "tile": "#f2545b"
       }
     ]
-  },
-  "writing": {
-    "feed": "https://junaidshaukat.com/rss.xml",
-    "url": "https://junaidshaukat.com/blog",
-    "pinned": {
-      "title": "LLM Engineering",
-      "detail": "a free 17-lesson course",
-      "url": "https://junaidshaukat.com/courses/llm-engineering"
-    },
-    "count": 3
   },
   "links": [
     {
@@ -251,5 +258,10 @@
     "tkntracker",
     "reqcraft",
     "revise-deps"
+  ],
+  "explore": [
+    "Run the [fine-tuning notebook in Colab](https://colab.research.google.com/github/junaiddshaukat/finetune-anywhere/blob/main/paths/colab/finetune_unsloth_colab.ipynb) and compare [10 predictions before and after training](https://github.com/junaiddshaukat/finetune-anywhere/tree/main/recipes/json-extractor/results/2026-11-21-t4).",
+    "See [one news agent built four ways](https://github.com/junaiddshaukat/four-agents-one-job) with LangGraph, CrewAI, AutoGen and the OpenAI Agents SDK.",
+    "[Watch QueryMaster](https://youtu.be/cCExnJntogk) turn plain English into PostgreSQL queries."
   ]
 }
