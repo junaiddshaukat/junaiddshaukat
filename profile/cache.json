@@ -1,5 +1,6 @@
 {
   "counts": {
+    "imagine-art/skills": 1,
     "devweekends/web-platform": 17,
     "apache/beam": 43,
     "topoteretes/cognee": 1,
@@ -18,10 +19,10 @@
     "apache/airflow": 3,
     "dailydotdev/apps": 1
   },
-  "npm:@isdisposable/js": 180518,
-  "npm:tkntracker": 344,
-  "npm:reqcraft": 185,
-  "npm:revise-deps": 416,
+  "npm:@isdisposable/js": 181390,
+  "npm:tkntracker": 346,
+  "npm:reqcraft": 187,
+  "npm:revise-deps": 418,
   "repo:junaiddshaukat/finetune-anywhere": {
     "language": "Python",
     "stars": 8,
