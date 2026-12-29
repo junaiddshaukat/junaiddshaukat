@@ -19,13 +19,13 @@
     "apache/airflow": 3,
     "dailydotdev/apps": 1
   },
-  "npm:@isdisposable/js": 182179,
-  "npm:tkntracker": 349,
-  "npm:reqcraft": 190,
-  "npm:revise-deps": 423,
+  "npm:@isdisposable/js": 186091,
+  "npm:tkntracker": 351,
+  "npm:reqcraft": 191,
+  "npm:revise-deps": 424,
   "repo:junaiddshaukat/finetune-anywhere": {
     "language": "Python",
-    "stars": 8,
+    "stars": 9,
     "forks": 67,
     "pushed": "2026-12-07T13:10:09Z"
   }
