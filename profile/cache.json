@@ -19,8 +19,8 @@
     "apache/airflow": 3,
     "dailydotdev/apps": 1
   },
-  "npm:@isdisposable/js": 197675,
-  "npm:tkntracker": 355,
+  "npm:@isdisposable/js": 208784,
+  "npm:tkntracker": 357,
   "npm:reqcraft": 192,
   "npm:revise-deps": 427,
   "repo:junaiddshaukat/finetune-anywhere": {
