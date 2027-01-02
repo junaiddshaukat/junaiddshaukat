@@ -19,7 +19,7 @@
     "apache/airflow": 3,
     "dailydotdev/apps": 1
   },
-  "npm:@isdisposable/js": 208784,
+  "npm:@isdisposable/js": 216626,
   "npm:tkntracker": 357,
   "npm:reqcraft": 192,
   "npm:revise-deps": 427,
